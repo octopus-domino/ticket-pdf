@@ -11,6 +11,7 @@ import org.jsoup.parser.Parser;
 import ru.ticket.dto.Padding;
 import ru.ticket.dto.TextElement;
 import ru.ticket.text.AwtTextLayoutService;
+import ru.ticket.text.FontFamilyResolver;
 import ru.ticket.text.richtext.RichTextLayout;
 import ru.ticket.text.richtext.RichTextParser;
 import ru.ticket.text.richtext.RichTextSvgRenderer;
@@ -129,8 +130,10 @@ final class DrawioLabelNormalizer {
     text.width = width;
     text.height = Math.max(1, height);
     text.padding = new Padding();
-    text.fontFamily = inherited.getOrDefault("font-family", "Arial")
+    String requestedFamily = inherited.getOrDefault("font-family", "Arial")
         .replace("\"", "").replace("'", "");
+    text.fontFamily = FontFamilyResolver.available(requestedFamily)
+        ? FontFamilyResolver.resolve(requestedFamily) : "DejaVu Sans";
     text.fill = SvgSanitizer.printColor(inherited.getOrDefault("color", "#000000"));
     text.lineHeight = numeric(inherited.get("line-height"), 1.2);
     if (text.lineHeight > 4) text.lineHeight /= fontSize;
