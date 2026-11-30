@@ -11,7 +11,6 @@ import org.jsoup.parser.Parser;
 import ru.ticket.dto.Padding;
 import ru.ticket.dto.TextElement;
 import ru.ticket.text.AwtTextLayoutService;
-import ru.ticket.text.FontFamilyResolver;
 import ru.ticket.text.richtext.RichTextLayout;
 import ru.ticket.text.richtext.RichTextParser;
 import ru.ticket.text.richtext.RichTextSvgRenderer;
@@ -84,6 +83,9 @@ final class DrawioLabelNormalizer {
         "<svg xmlns=\"" + SVG_NAMESPACE + "\"><g transform=\"translate(" + x + "," + y
             + ")\">" + output + "</g></svg>", "", Parser.xmlParser()).selectFirst("g");
     if (fragment == null) return;
+    // Labels already position each text run explicitly. Native PDF text can disappear
+    // in FOP when these generated runs also request glyph scaling.
+    fragment.select("text").removeAttr("textLength").removeAttr("lengthAdjust");
 
     // Replacing the complete switch also removes draw.io's fallback warning text.
     if (foreignObject.parent() != null
@@ -130,10 +132,8 @@ final class DrawioLabelNormalizer {
     text.width = width;
     text.height = Math.max(1, height);
     text.padding = new Padding();
-    String requestedFamily = inherited.getOrDefault("font-family", "Arial")
+    text.fontFamily = inherited.getOrDefault("font-family", "Arial")
         .replace("\"", "").replace("'", "");
-    text.fontFamily = FontFamilyResolver.available(requestedFamily)
-        ? FontFamilyResolver.resolve(requestedFamily) : "DejaVu Sans";
     text.fill = SvgSanitizer.printColor(inherited.getOrDefault("color", "#000000"));
     text.lineHeight = numeric(inherited.get("line-height"), 1.2);
     if (text.lineHeight > 4) text.lineHeight /= fontSize;
