@@ -137,3 +137,15 @@ Windows runner использует Node 24.22.0, npm 11.19.1, Maven 3.9.9, JDK 
 Отчёты по [готовности](PRODUCTION-SAFETY.md), [отказам](FAILURE-MODE-ANALYSIS.md) и [восстановлению](BACKUP-RESTORE-DRILL.md). Логи в `C:/sandpr/.cache/production-safety-20261126/logs`. Основные синтетические эксплуатационные сценарии выполнены на сервере. Проверки, требующие Windows Chrome, Android SDK и локального Maven, выполнены отдельно. JDBC-проверка PostGIS выполнялась непосредственно с выделенной базой. Профиль Testcontainers и физические устройства в этой фазе не запускались.
 
 Опорные ревизии результатов: Editor `58f576f5637be100ee2762ec76110d6a9200d70d`, Backend JAR `58b597b599f543125d5a796d8d5928c814eb4201`, Journey `39c3825957b9e38df93acc05c87cac7a4c3ccd9a`. Успешный серверный restore выполнен на Infra `dbee8d593ae1eae85d98fc7dd449832d002922cc`. Дополнительный preflight из `c7bb201` прошёл Windows unittest. Дополнительные сценарии отказа подготовлены в Infra `4d2b627327bd2741530d20e67a013a8e66f09e7e` и проверены локально на тех же JAR. Серверный повтор preflight и дополнительных сценариев заблокирован таймаутом SSH при обмене баннерами.
+
+## Проверки Phase 1.2c
+
+| Область | Проверка |
+| --- | --- |
+| Editor, `35f03f91d6b3784dba37c13a34297859ec1193d5` | 432 unit-теста, 89,87% строк, 74,12% ветвлений. TypeScript, strict lint, architecture, production build и полный E2E прошли в [GitHub CI](https://github.com/octopus-domino/ticket-editor/actions/runs/46412450662). |
+| Профили Editor | Локальный Default E2E 140 / 0 / 14. Travel v1 3 / 0 / 0, Travel v2 13 / 0 / 0, Email-enabled 3 / 0 / 0. Built Journey handoff на desktop и mobile по 1 / 0 / 0. Пропуски Default существовали в исходном профиле. |
+| Backend, код `8b6b233faefb99ad61e9723d8dadf8fc9ebcb223` | [GitHub Maven verify](https://github.com/octopus-domino/ticket-pdf/actions/runs/46398181922), 28 локальных контрактных тестов генерации, документа и PDF. |
+| Infra, реализация `4d2b627327bd2741530d20e67a013a8e66f09e7e` | 19 тестов скриптов, 22 теста основного набора и восемь статических конфигураций Compose. Коммиты метаданных учитываются отдельно. |
+| Journey, `39c3825957b9e38df93acc05c87cac7a4c3ccd9a` | 110 unit-тестов, сборка embedded, 124 из 124 E2E. |
+
+Итоговые SHA основных веток и тегов сверяются в [каноническом манифесте Infra](https://github.com/octopus-domino/ticket-infra/blob/architecture-baseline-1.2/releases/architecture-baseline-1.2.json). Для Phase 1.2c серверные сценарии не повторялись. Статус эксплуатационной приёмки сохранён.
