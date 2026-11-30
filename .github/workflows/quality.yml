@@ -36,5 +36,23 @@ jobs:
               if error_count >= 12:
                   break
           PY
+            test_report=document-service/target/surefire-reports/TEST-ru.ticket.generation.EmbeddedImagePdfTest.xml
+            if [[ -f "$test_report" ]]; then
+              python3 - "$test_report" <<'PY'
+          import re
+          import sys
+          import xml.etree.ElementTree as ET
+
+          case = ET.parse(sys.argv[1]).getroot().find(
+              "./testcase[@name='drawioHtmlLabelsKeepAllLinesAndFormattingInPdfInsteadOfDisappearing']"
+          )
+          if case is not None:
+              evidence = "\n".join(case.findtext(name, "") for name in ("system-out", "system-err"))
+              lines = [line for line in evidence.splitlines() if re.search(r"font|batik|transcod", line, re.I)]
+              for line in lines[:5]:
+                  line = re.sub(r"https?://[^\s\]\)]+", "[remote URL]", line)
+                  print("::warning title=PDF renderer::" + line[:600].replace("%", "%25").replace("\r", "%0D"))
+          PY
+            fi
           fi
           exit "$result"
