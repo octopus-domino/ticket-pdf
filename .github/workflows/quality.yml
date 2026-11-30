@@ -10,4 +10,31 @@ jobs:
           distribution: temurin
           java-version: 17
           cache: maven
-      - run: mvn -B verify
+      - name: Maven verify
+        shell: bash
+        run: |
+          set +e
+          mvn -B verify 2>&1 | tee "$RUNNER_TEMP/codoc-maven-verify.log"
+          result=${PIPESTATUS[0]}
+          set -e
+          if [[ "$result" != 0 ]]; then
+            python3 - "$RUNNER_TEMP/codoc-maven-verify.log" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          error_count = 0
+          for line in Path(sys.argv[1]).read_text(errors="replace").splitlines():
+              line = re.sub(r"\x1b\[[0-9;]*m", "", line)
+              if not line.startswith("[ERROR]") or len(line.strip()) <= len("[ERROR]"):
+                  continue
+              line = re.sub(r"https?://[^\s\]\)]+", "[remote URL]", line)
+              line = re.sub(r"(?i)\b(token|password|secret|authorization)([^,;\s]*[=:]\s*)[^\s,;]+", r"\1\2[redacted]", line)
+              line = line[:900].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              print("::error title=Maven verify::" + line)
+              error_count += 1
+              if error_count >= 12:
+                  break
+          PY
+          fi
+          exit "$result"
