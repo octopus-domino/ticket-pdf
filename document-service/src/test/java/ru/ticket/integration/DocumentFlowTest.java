@@ -41,6 +41,22 @@ class DocumentFlowTest {
   @MockBean RoutingTripClient routingTrips;
 
   @Test
+  void readinessRejectsMissingSchemaAndRecoversWithoutChangingLiveness() {
+    String readiness = "/actuator/health/readiness";
+    assertEquals("{\"status\":\"UP\"}", http.getForObject(readiness, String.class));
+    jdbc.execute("ALTER TABLE documents RENAME TO held_documents");
+    try {
+      var result = http.getForEntity(readiness, String.class);
+      assertEquals(HttpStatus.SERVICE_UNAVAILABLE, result.getStatusCode());
+      assertEquals("{\"status\":\"DOWN\"}", result.getBody());
+      assertEquals("{\"status\":\"UP\"}", http.getForObject("/actuator/health/liveness", String.class));
+    } finally {
+      jdbc.execute("ALTER TABLE held_documents RENAME TO documents");
+    }
+    assertEquals("{\"status\":\"UP\"}", http.getForObject(readiness, String.class));
+  }
+
+  @Test
   void documentServiceRejectsTheRemovedRoadCalculationMethod() {
     var response = http.postForEntity("/api/journeys/routes/road", Map.of(), String.class);
 
@@ -138,6 +154,67 @@ class DocumentFlowTest {
     assertTrue(ics.contains("DTSTART:20270101T070000Z"));
     assertTrue(ics.contains("DTEND:20270101T110000Z"));
     assertFalse(ics.contains("private@example.invalid"));
+  }
+
+  @Test
+  void printsTheSavedWalkWithNumberedStopsAndOnlyAvailableLicensedPhotos() throws Exception {
+    var owner = registeredHeaders("walk-photo-export");
+    var png = new java.io.ByteArrayOutputStream();
+    javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(48, 32, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", png);
+    var asset = tripMedia.save("data:image/png;base64," + Base64.getEncoder().encodeToString(png.toByteArray()));
+    String missing = "a".repeat(64);
+    String itinerary = """
+        {"version":2,"id":"photo-trip","title":"Photo itinerary","startDate":"2027-01-01","endDate":"2027-01-02",
+         "travelers":[],"cities":[{"id":"city","name":"Berlin"}],"accommodations":[],"documents":[],"legs":[],
+         "days":[{"date":"2027-01-02","cityId":"city","note":"Museum walk","segments":[
+           {"id":"s1","title":"Museum","note":"Meet at the north entrance","photoRefs":["%s"],"photoCredits":[
+             {"stopId":"s1","imageId":"%s","author":"Fixture Author","license":"CC BY 4.0",
+              "licenseUrl":"https://creativecommons.org/licenses/by/4.0/","sourceUrl":"https://commons.wikimedia.org/wiki/File:Museum.jpg"}]},
+           {"id":"s2","title":"Tower","photoRefs":["%s"],"photoCredits":[
+             {"stopId":"s2","imageId":"%s","author":"Missing image author","license":"CC BY 4.0",
+              "licenseUrl":"https://creativecommons.org/licenses/by/4.0/","sourceUrl":"https://commons.wikimedia.org/wiki/File:Missing.jpg"}]},
+           {"id":"s3","title":"Bridge","photoRefs":["%s"],"photoCredits":[
+             {"stopId":"s3","imageId":"%s","author":"Unlicensed author","sourceUrl":"https://commons.wikimedia.org/wiki/File:Bridge.jpg"}]}],
+           "walkingSections":[
+             {"fromSegmentId":"s1","toSegmentId":"s2","geometry":[{"latitude":52.50,"longitude":13.40},{"latitude":52.51,"longitude":13.41}]},
+             {"fromSegmentId":"s2","toSegmentId":"s3","geometry":[{"latitude":52.51,"longitude":13.41},{"latitude":52.51,"longitude":13.42}]}]}],
+         "meta":{"mode":"TRIP","source":"PRIVATE_JOURNEY"}}
+        """.formatted(asset.id(), asset.id(), missing, missing, asset.id(), asset.id());
+    var saved = mapper.readTree(itinerary);
+    var day = (com.fasterxml.jackson.databind.node.ObjectNode) saved.withArray("days").get(0);
+    for (int number = 4; number <= 9; number++) {
+      String stopId = "s" + number;
+      var stop = day.withArray("segments").addObject().put("id", stopId).put("title", "Walk stop " + number);
+      stop.putArray("photoRefs").add(asset.id());
+      stop.putArray("photoCredits").addObject().put("stopId", stopId).put("imageId", asset.id())
+          .put("author", "Photographer " + number).put("license", "CC BY 4.0")
+          .put("licenseUrl", "https://creativecommons.org/licenses/by/4.0/")
+          .put("sourceUrl", "https://commons.wikimedia.org/wiki/File:Walk_" + number + ".jpg");
+      var section = day.withArray("walkingSections").addObject()
+          .put("fromSegmentId", "s" + (number - 1)).put("toSegmentId", stopId).putArray("geometry");
+      section.addObject().put("latitude", 52.51).put("longitude", 13.42 + (number - 4) * 0.01);
+      section.addObject().put("latitude", 52.51).put("longitude", 13.42 + (number - 3) * 0.01);
+    }
+    org.mockito.Mockito.when(routingTrips.read("photo-trip", owner.getFirst(HttpHeaders.AUTHORIZATION)))
+        .thenReturn(mapper.treeToValue(saved, Trip.class));
+    var response = http.exchange("/api/trips/photo-trip/pdf", HttpMethod.GET, new HttpEntity<>(owner), byte[].class);
+    assertEquals(200, response.getStatusCode().value());
+    try (var pdf = org.apache.pdfbox.Loader.loadPDF(response.getBody())) {
+      var text = new org.apache.pdfbox.text.PDFTextStripper().getText(pdf);
+      for (String item : List.of("1. Museum", "2. Tower", "3. Bridge", "Meet at the north entrance", "Fixture Author", "CC BY 4.0"))
+        assertTrue(text.contains(item), text);
+      for (int number = 4; number <= 9; number++) {
+        assertTrue(text.contains(number + ". Walk stop " + number), text);
+        assertTrue(text.contains("Photographer " + number), text);
+      }
+      assertTrue(pdf.getNumberOfPages() > 2);
+      assertFalse(text.contains("Missing image author"));
+      assertFalse(text.contains("Unlicensed author"));
+      boolean containsPhoto = false;
+      for (var page : pdf.getPages()) for (var name : page.getResources().getXObjectNames())
+        if (page.getResources().isImageXObject(name)) containsPhoto = true;
+      assertTrue(containsPhoto);
+    }
   }
 
   @Test
