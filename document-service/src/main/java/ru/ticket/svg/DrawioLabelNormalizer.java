@@ -83,6 +83,9 @@ final class DrawioLabelNormalizer {
         "<svg xmlns=\"" + SVG_NAMESPACE + "\"><g transform=\"translate(" + x + "," + y
             + ")\">" + output + "</g></svg>", "", Parser.xmlParser()).selectFirst("g");
     if (fragment == null) return;
+    // Labels already position each text run explicitly. Native PDF text can disappear
+    // in FOP when these generated runs also request glyph scaling.
+    fragment.select("text").removeAttr("textLength").removeAttr("lengthAdjust");
 
     // Replacing the complete switch also removes draw.io's fallback warning text.
     if (foreignObject.parent() != null
