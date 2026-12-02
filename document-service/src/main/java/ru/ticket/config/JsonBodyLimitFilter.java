@@ -23,6 +23,10 @@ public class JsonBodyLimitFilter extends OncePerRequestFilter {
         request.getRequestURI().equals("/api/journeys/media")
             ? 1250000
             : request.getRequestURI().startsWith("/api/journeys/routes") ? 800000 : LIMIT;
+    String path = request.getRequestURI();
+    boolean legal = path.equals("/api/account/legal/acceptances")
+        || path.equals("/api/legal/guest/acceptances") || path.equals("/api/auth/oauth-legal");
+    if (legal) limit = 2048;
     byte[] body = request.getInputStream().readNBytes(limit + 1);
     if (body.length > limit) {
       response.setStatus(413);
@@ -31,7 +35,7 @@ public class JsonBodyLimitFilter extends OncePerRequestFilter {
           .getWriter()
           .write(
               "{\"error\":\""
-                  + (limit == LIMIT ? "JSON body exceeds 20 MB" : "journey.media.too-large")
+                  + (legal ? "Legal acceptance body exceeds 2 KB" : limit == LIMIT ? "JSON body exceeds 20 MB" : "journey.media.too-large")
                   + "\",\"status\":413}");
       return;
     }

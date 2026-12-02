@@ -3,6 +3,10 @@ server:
   forward-headers-strategy: native
 
 spring:
+  sql:
+    init:
+      schema-locations: classpath:db/upgrade-legal.sql
+
   servlet:
     multipart:
       max-file-size: 32MB
@@ -71,6 +75,8 @@ spring:
             required: ${SMTP_TLS:false}
 
 app:
+  legal:
+    mode: ${APP_LEGAL_MODE:DRAFT}
   journeys:
     # Enables new trip planner endpoints during rollout.
     trip-planner-enabled: ${ENABLE_TRIP_PLANNER:false}

@@ -7,7 +7,10 @@ import java.util.List;
 import java.util.concurrent.Semaphore;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
+import ru.ticket.auth.security.GuestLegalFlow;
+import ru.ticket.auth.security.UserIdPrincipal;
 import ru.ticket.common.ApiException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import ru.ticket.export.*;
 
 @RestController
@@ -15,12 +18,14 @@ import ru.ticket.export.*;
 public class JourneyController {
   private final JourneyService service;
   private final JourneyAttachments attachments;
+  private final GuestLegalFlow guestLegal;
 
   public JourneyController(
       JourneyService service,
-      JourneyAttachments attachments) {
+      JourneyAttachments attachments, GuestLegalFlow guestLegal) {
     this.service = service;
     this.attachments = attachments;
+    this.guestLegal = guestLegal;
   }
 
   @PostMapping
@@ -91,7 +96,14 @@ public class JourneyController {
   }
   @PostMapping("/{id}/status")
   public JourneyContentPolicy.Status changeStatus(@PathVariable String id,
-      @RequestHeader(value = "X-Management-Key", required = false) String key, @RequestBody JourneyService.StatusChange change) {
+      @RequestHeader(value = "X-Management-Key", required = false) String key,
+      @RequestHeader(value = GuestLegalFlow.PROOF_HEADER, required = false) String proof,
+      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
+      @AuthenticationPrincipal UserIdPrincipal user, @RequestBody JourneyService.StatusChange change) {
+    if (user == null && change != null && "RESTORE".equals(change.action()) && guestLegal.required()) {
+      if (authorization != null && !authorization.isBlank()) throw new ApiException(HttpStatus.UNAUTHORIZED, "Unauthorized");
+      guestLegal.require(proof);
+    }
     return service.changeStatus(id, key, null, change);
   }
 

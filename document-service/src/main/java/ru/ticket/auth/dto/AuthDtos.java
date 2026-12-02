@@ -10,7 +10,9 @@ public final class AuthDtos {
     public record RegisterRequest(
             @Email @NotBlank @Size(max = 200) String email,
             @NotBlank @Size(min = 8, max = 100) String password,
-            @Size(max = 100) String name
+            @Size(max = 100) String name,
+            @jakarta.validation.Valid ru.ticket.legal.LegalModels.Presentation legalAcceptance,
+            String ageCategory
     ) { }
 
     public record LoginRequest(

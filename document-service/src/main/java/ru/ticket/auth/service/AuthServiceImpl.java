@@ -13,6 +13,7 @@ import ru.ticket.auth.dto.AuthDtos.RegisterRequest;
 import ru.ticket.auth.dto.AuthDtos.UserDto;
 import ru.ticket.auth.repository.UserRepository;
 import ru.ticket.auth.security.JwtService;
+import ru.ticket.auth.security.RegistrationAgePreview;
 import ru.ticket.common.ApiException;
 
 @Service
@@ -21,16 +22,22 @@ public class AuthServiceImpl implements AuthService {
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final ru.ticket.legal.LegalService legal;
+    private final RegistrationAgePreview agePreview;
 
-    public AuthServiceImpl(UserRepository users, PasswordEncoder passwordEncoder, JwtService jwtService) {
+    public AuthServiceImpl(UserRepository users, PasswordEncoder passwordEncoder, JwtService jwtService,
+                           ru.ticket.legal.LegalService legal, RegistrationAgePreview agePreview) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.legal = legal;
+        this.agePreview = agePreview;
     }
 
     @Override
     @Transactional
     public AuthResponse register(RegisterRequest req) {
+        agePreview.check(req.ageCategory());
         if (users.existsByEmailIgnoreCase(req.email())) {
             throw ApiException.conflict("Email already registered");
         }
@@ -38,7 +45,10 @@ public class AuthServiceImpl implements AuthService {
         String displayName = (req.name() == null || req.name().isBlank())
                 ? req.email().split("@")[0]
                 : req.name().trim();
-        User user = users.save(new User(req.email().toLowerCase(), hash, displayName, Role.USER));
+        User user = users.save(new User(req.email().toLowerCase(java.util.Locale.ROOT), hash, displayName, Role.USER));
+        if (legal.requiredForNewAccounts()) {
+            legal.accept(user.getId(), req.legalAcceptance(), ru.ticket.legal.LegalModels.Channel.EMAIL_REGISTRATION);
+        }
         return new AuthResponse(jwtService.generateAccessToken(user), toDto(user));
     }
 

@@ -13,6 +13,7 @@ import ru.ticket.auth.dto.AuthDtos.AuthResponse;
 import ru.ticket.auth.dto.AuthDtos.LoginRequest;
 import ru.ticket.auth.dto.AuthDtos.RegisterRequest;
 import ru.ticket.auth.dto.AuthDtos.UserDto;
+import ru.ticket.auth.security.RegistrationAgePreview;
 import ru.ticket.auth.security.UserIdPrincipal;
 import ru.ticket.auth.service.AuthService;
 import ru.ticket.common.ApiException;
@@ -25,12 +26,14 @@ public class AuthController {
   private static final Duration REFRESH_COOKIE_TTL = Duration.ofDays(7);
 
   private final AuthService authService;
+  private final ru.ticket.auth.security.OAuthLegalFlow oauthLegal;
 
   @org.springframework.beans.factory.annotation.Value("${app.cookie-secure:true}")
   private boolean cookieSecure;
 
-  public AuthController(AuthService authService) {
+  public AuthController(AuthService authService, ru.ticket.auth.security.OAuthLegalFlow oauthLegal) {
     this.authService = authService;
+    this.oauthLegal = oauthLegal;
   }
 
   @PostMapping("/register")
@@ -42,6 +45,18 @@ public class AuthController {
     String refresh = authService.generateRefreshToken(auth.user().id());
     setRefreshCookie(response, refresh);
     return ResponseEntity.status(HttpStatus.CREATED).body(auth);
+  }
+
+  @PostMapping(path = "/oauth-legal", consumes = org.springframework.http.MediaType.APPLICATION_JSON_VALUE)
+  public ResponseEntity<AuthResponse> completeOAuth(
+      @CookieValue(name = ru.ticket.auth.security.OAuthLegalFlow.COOKIE, required = false) String ticket,
+      @RequestHeader(name = RegistrationAgePreview.HEADER, required = false) String ageCategory,
+      @Valid @RequestBody(required = false) ru.ticket.legal.LegalModels.Presentation presented,
+      HttpServletResponse response) {
+    AuthResponse auth = oauthLegal.register(ticket, presented, ageCategory);
+    setRefreshCookie(response, authService.generateRefreshToken(auth.user().id()));
+    oauthLegal.clear(response);
+    return ResponseEntity.status(HttpStatus.CREATED).cacheControl(org.springframework.http.CacheControl.noStore()).body(auth);
   }
 
   @PostMapping("/login")
@@ -89,8 +104,11 @@ public class AuthController {
   }
 
   @PostMapping("/logout")
-  public ResponseEntity<Void> logout(HttpServletResponse response) {
+  public ResponseEntity<Void> logout(
+      @CookieValue(name = ru.ticket.auth.security.OAuthLegalFlow.COOKIE, required = false) String ticket,
+      HttpServletResponse response) {
     clearRefreshCookie(response);
+    if (ticket != null) oauthLegal.clear(response);
     return ResponseEntity.noContent().build();
   }
 

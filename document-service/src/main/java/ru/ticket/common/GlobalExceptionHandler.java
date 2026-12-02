@@ -25,6 +25,13 @@ public class GlobalExceptionHandler {
   }
 
   /** 4xx — контролируемая бизнес-ошибка. Сообщение user-facing, отдаём как есть. */
+  @ExceptionHandler(ru.ticket.legal.LegalException.class)
+  public ResponseEntity<Map<String, Object>> handleLegal(ru.ticket.legal.LegalException error) {
+    return ResponseEntity.status(error.status())
+        .cacheControl(org.springframework.http.CacheControl.noStore())
+        .body(Map.of("code", error.code(), "error", error.getMessage(), "status", error.status().value()));
+  }
+
   @ExceptionHandler(ApiException.class)
   public ResponseEntity<Map<String, Object>> handleApi(ApiException e) {
     log.warn("API error: {} → {}", e.status(), e.getMessage());

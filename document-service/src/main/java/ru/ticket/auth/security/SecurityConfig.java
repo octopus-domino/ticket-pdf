@@ -41,14 +41,18 @@ public class SecurityConfig {
   }
 
   @Bean
-  public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+  public SecurityFilterChain filterChain(HttpSecurity http, GuestLegalFlow guestLegal,
+      com.fasterxml.jackson.databind.ObjectMapper json) throws Exception {
     http.cors(c -> c.configurationSource(corsConfigurationSource))
         .csrf(AbstractHttpConfigurer::disable)
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(
             a ->
-                a.requestMatchers(
+                a.requestMatchers(HttpMethod.GET, "/api/legal/**").permitAll()
+                    .requestMatchers(
                         "/api/auth/register",
+                        "/api/auth/oauth-legal",
+                        "/api/legal/guest/acceptances",
                         "/api/auth/login",
                         "/api/auth/refresh",
                         "/api/auth/logout",
@@ -88,7 +92,9 @@ public class SecurityConfig {
         .addFilterBefore(clientKeyFilter, JwtAuthenticationFilter.class)
         // rate-limit идёт ПОСЛЕ аутентификации: bucket-ключ = userId,
         // а не IP за общим NAT.
-        .addFilterAfter(rateLimitFilter, JwtAuthenticationFilter.class);
+        .addFilterAfter(rateLimitFilter, JwtAuthenticationFilter.class)
+        .addFilterBefore(new GuestLegalFilter(guestLegal, json),
+            org.springframework.security.web.access.intercept.AuthorizationFilter.class);
     return http.build();
   }
 

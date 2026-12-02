@@ -25,15 +25,17 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
     private final UserRepository users;
     private final String frontendUrl;
     private final boolean cookieSecure;
+    private final OAuthLegalFlow legal;
 
     public OAuth2SuccessHandler(JwtService jwtService,
                                 UserRepository users,
                                 @Value("${app.frontend-url:http://localhost:5173}") String frontendUrl,
-                                @Value("${app.cookie-secure:true}") boolean cookieSecure) {
+                                @Value("${app.cookie-secure:true}") boolean cookieSecure, OAuthLegalFlow legal) {
         this.jwtService = jwtService;
         this.users = users;
         this.frontendUrl = frontendUrl;
         this.cookieSecure = cookieSecure;
+        this.legal = legal;
     }
 
     @Override
@@ -61,8 +63,21 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
             name = emailStr.split("@")[0];
         }
 
-        final String finalEmail = emailStr.toLowerCase();
+        final String finalEmail = emailStr.toLowerCase(java.util.Locale.ROOT);
         final String finalName = name;
+
+        if (legal.requiredForNewAccounts() || legal.agePreviewEnabled()) {
+            if (!(principal instanceof OidcUser oidcUser) || !Boolean.TRUE.equals(oidcUser.getEmailVerified())) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN, "Verified Google email required");
+                return;
+            }
+            if (users.findByEmailIgnoreCase(finalEmail).isEmpty()) {
+                legal.begin(response, finalEmail, finalName);
+                String continuation = legal.agePreviewEnabled() ? "age-preview=1" : "legal=1";
+                response.sendRedirect(frontendUrl + "/auth/callback?" + continuation);
+                return;
+            }
+        }
 
         User user = users.findByEmailIgnoreCase(finalEmail)
                 .orElseGet(() -> users.save(

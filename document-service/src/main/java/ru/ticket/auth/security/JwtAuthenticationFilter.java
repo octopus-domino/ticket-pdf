@@ -12,6 +12,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import ru.ticket.auth.repository.UserRepository;
 
 import java.io.IOException;
 import java.util.List;
@@ -20,9 +21,11 @@ import java.util.List;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final UserRepository users;
 
-    public JwtAuthenticationFilter(JwtService jwtService) {
+    public JwtAuthenticationFilter(JwtService jwtService, UserRepository users) {
         this.jwtService = jwtService;
+        this.users = users;
     }
 
     @Override
@@ -35,8 +38,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String token = header.substring(7);
             try {
                 Claims claims = jwtService.parse(token);
-                if ("access".equals(claims.get("kind", String.class))) {
-                    String userId = claims.getSubject();
+                String userId = claims.getSubject();
+                if ("access".equals(claims.get("kind", String.class)) && users.existsById(userId)) {
                     String role = claims.get("role", String.class);
                     var auth = new UsernamePasswordAuthenticationToken(
                             new UserIdPrincipal(userId),

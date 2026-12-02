@@ -99,7 +99,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
     TokenBucket bucket = buckets.computeIfAbsent(bucketKey, k -> new TokenBucket(limit));
 
     if (!bucket.tryConsume()) {
-      log.warn("rate_limit.exceeded key={} path={}", bucketKey, req.getRequestURI());
+      if ("legal".equals(route)) {
+        log.warn("rate_limit.exceeded path={}", req.getRequestURI());
+      } else {
+        log.warn("rate_limit.exceeded key={} path={}", bucketKey, req.getRequestURI());
+      }
       res.setStatus(429);
       res.setHeader("Retry-After", "60");
       res.setContentType("application/json;charset=UTF-8");
@@ -119,6 +123,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     if(path.startsWith("/api/guest/export/"))return "export";
     if(path.startsWith("/api/guest/generate/"))return "generate";
     if (path.startsWith("/api/export/")) return "export";
+    if (path.equals("/api/account/legal/acceptances") || path.equals("/api/auth/oauth-legal") || path.equals("/api/legal/guest/acceptances")) return "legal";
     if (path.startsWith("/api/generate")) return "generate";
     if (path.startsWith("/api/email/")) return "email";
     return null;
