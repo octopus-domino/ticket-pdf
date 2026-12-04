@@ -1,0 +1,12 @@
+Copyright (c) 2006 Damien Miller <djm@mindrot.org
+Copyright 2002-2011 the original author or authors.
+Copyright 2002-2016 the original author or authors.
+Copyright 2002-2017 the original author or authors.
+Copyright 2002-2018 the original author or authors.
+Copyright 2002-2019 the original author or authors.
+Copyright 2002-2022 the original author or authors.
+Copyright 2002-2024 the original author or authors.
+Copyright 2011-2016 the original author or authors.
+Copyright 2011-2018 the original author or authors.
+Copyright 2011-2020 the original author or authors.
+Copyright 2013-2024 the original author or authors.

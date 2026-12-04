@@ -1,0 +1,7 @@
+Copyright (c) 2016 Network New Technologies Inc.
+Copyright (c) 2020 Network New Technologies Inc.
+Copyright (c) 2022 Network New Technologies Inc.
+Copyright (c) 2023 Network New Technologies Inc.
+Copyright (c) 2023 the original author or authors.
+Copyright (c) 2024 the original author or authors.
+Copyright (c) 2025 the original author or authors.

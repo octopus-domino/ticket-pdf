@@ -1,0 +1,4 @@
+Copyright (c) 2017, Brooss, Harald Kuhr
+Copyright (c) 2017, Harald Kuhr
+Copyright (c) 2020, Harald Kuhr
+Copyright (c) 2022, Harald Kuhr

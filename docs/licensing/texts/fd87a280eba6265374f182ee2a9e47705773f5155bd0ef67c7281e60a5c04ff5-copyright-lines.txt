@@ -1,0 +1,8 @@
+Copyright (c) 2009, Harald Kuhr
+Copyright (c) 2010, Harald Kuhr
+Copyright (c) 2011, Harald Kuhr
+Copyright (c) 2012, Harald Kuhr
+Copyright (c) 2013, Harald Kuhr
+Copyright (c) 2014, Harald Kuhr
+Copyright (c) 2015, Harald Kuhr
+Copyright (c) 2018, Harald Kuhr

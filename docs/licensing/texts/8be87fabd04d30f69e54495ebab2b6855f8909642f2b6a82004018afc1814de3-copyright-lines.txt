@@ -1,0 +1,2 @@
+Copyright (C) 2014 jsonwebtoken.io
+Copyright (C) 2022 jsonwebtoken.io

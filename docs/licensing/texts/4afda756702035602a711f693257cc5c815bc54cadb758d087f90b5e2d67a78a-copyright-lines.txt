@@ -1,0 +1,9 @@
+Copyright (C) 2010 ZXing authors
+Copyright 2007 ZXing authors
+Copyright 2008 ZXing authors
+Copyright 2009 ZXing authors
+Copyright 2010 ZXing authors
+Copyright 2011 ZXing authors
+Copyright 2012 ZXing authors
+Copyright 2013 ZXing authors
+Copyright 2015 ZXing authors

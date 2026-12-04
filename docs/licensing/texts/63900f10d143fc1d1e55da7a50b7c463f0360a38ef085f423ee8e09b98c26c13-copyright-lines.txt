@@ -1,0 +1,15 @@
+Copyright (c) 2004-2021, Ben Fortuna
+Copyright (c) 2004-2024, Ben Fortuna
+Copyright (c) 2010, Ben Fortuna
+Copyright (c) 2012, Ben Fortuna
+Copyright (c) 2012-2024, Ben Fortuna
+Copyright (c) 2014 1&1 Internet AG. All rights reserved.
+Copyright (c) 2014-2024, Ben Fortuna
+Copyright (c) 2017, Ben Fortuna
+Copyright (c) 2021, Ben Fortuna
+Copyright (c) 2022, Ben Fortuna
+Copyright (c) 2022-2022, Ben Fortuna
+Copyright (c) 2023, Ben Fortuna
+Copyright (c) 2024, Ben Fortuna
+Copyright (c) 2024-2024, Ben Fortuna
+Copyright (c) 2025, Ben Fortuna

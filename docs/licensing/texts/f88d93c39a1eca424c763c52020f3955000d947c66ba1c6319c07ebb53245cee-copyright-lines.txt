@@ -1,0 +1,8 @@
+Copyright (C) 2013 Brett Wooldridge
+Copyright (C) 2013, 2014 Brett Wooldridge
+Copyright (C) 2013,2014 Brett Wooldridge
+Copyright (C) 2014 Brett Wooldridge
+Copyright (C) 2015 Brett Wooldridge
+Copyright (C) 2016 Brett Wooldridge
+Copyright (C) 2017 Brett Wooldridge
+Copyright (C) 2019 Brett Wooldridge
